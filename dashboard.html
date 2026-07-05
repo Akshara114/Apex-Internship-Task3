@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ApexPlanet Retail Intelligence — Deep-Dive Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root{
+    --ink:#0E1526;
+    --panel:#141F38;
+    --panel-2:#1B2A4A;
+    --line: rgba(255,255,255,0.08);
+    --marigold:#E8A33D;
+    --marigold-soft:#F4C989;
+    --teal:#3FC1B0;
+    --rose:#E85D5D;
+    --violet:#8B7FE8;
+    --text:#EDEFF5;
+    --text-dim:#9AA4BE;
+    --font-display: 'Fraunces', Georgia, serif;
+    --font-body: 'Inter', -apple-system, sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+  }
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap');
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background: radial-gradient(ellipse at top left, #16213F 0%, var(--ink) 55%);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    padding: 32px 40px 60px;
+  }
+
+  header{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 22px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .eyebrow{
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--marigold);
+    margin-bottom: 8px;
+  }
+  h1{
+    font-family: var(--font-display);
+    font-size: 34px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+  }
+  .subhead{
+    color: var(--text-dim);
+    font-size: 14px;
+    margin-top: 6px;
+  }
+  .period-badge{
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--teal);
+    background: rgba(63,193,176,0.1);
+    border: 1px solid rgba(63,193,176,0.35);
+    padding: 8px 14px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+
+  .kpi-row{
+    display:grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+    margin-bottom: 30px;
+  }
+  .kpi{
+    background: linear-gradient(160deg, var(--panel), var(--panel-2));
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px 18px 16px;
+    position: relative;
+    overflow:hidden;
+  }
+  .kpi::before{
+    content:'';
+    position:absolute; top:0; left:0; width:3px; height:100%;
+    background: var(--accent, var(--marigold));
+  }
+  .kpi .label{
+    font-size: 11px; text-transform:uppercase; letter-spacing:1.2px;
+    color: var(--text-dim); font-family: var(--font-mono); margin-bottom:10px;
+  }
+  .kpi .value{
+    font-family: var(--font-display);
+    font-size: 26px; font-weight:600; line-height:1.1;
+  }
+  .kpi .sub{
+    font-size: 12px; color: var(--text-dim); margin-top: 6px;
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+  .grid-3{
+    display:grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+  .card{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 22px;
+  }
+  .card h3{
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .card .desc{
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+  }
+  .chart-wrap{ position: relative; height: 260px; }
+  .chart-wrap.tall{ height: 320px; }
+
+  .section-title{
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--marigold-soft);
+    margin: 34px 0 14px;
+    display:flex; align-items:center; gap:12px;
+  }
+  .section-title::after{
+    content:''; flex:1; height:1px; background: var(--line);
+  }
+
+  .segment-cards{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .seg-card{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px;
+    border-top: 3px solid var(--seg-color);
+  }
+  .seg-card .seg-name{
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 15px;
+    margin-bottom: 10px;
+  }
+  .seg-card .seg-stat{
+    display:flex; justify-content:space-between;
+    font-size: 12px;
+    color: var(--text-dim);
+    padding: 4px 0;
+    border-bottom: 1px dashed var(--line);
+  }
+  .seg-card .seg-stat span:last-child{
+    font-family: var(--font-mono);
+    color: var(--text);
+    font-weight: 500;
+  }
+  .seg-card .tag{
+    display:inline-block;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 10px;
+    margin-top: 10px;
+    background: rgba(255,255,255,0.06);
+    color: var(--text-dim);
+  }
+
+  footer{
+    margin-top: 40px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--text-dim);
+    display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;
+  }
+
+  select{
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-family: var(--font-body);
+    font-size: 12px;
+  }
+
+  @media (max-width: 1000px){
+    .kpi-row{ grid-template-columns: repeat(2,1fr); }
+    .grid, .grid-3, .segment-cards{ grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="eyebrow">ApexPlanet Data Analytics Internship · Task 3</div>
+    <h1>Retail Intelligence Dashboard</h1>
+    <div class="subhead">Deep-dive analysis of 992 orders across 947 customers, 8 Indian cities, and 5 categories</div>
+  </div>
+  <div class="period-badge">Jan 2025 — Jan 2026</div>
+</header>
+
+<div class="kpi-row" id="kpiRow"></div>
+
+<div class="section-title">Revenue Overview</div>
+<div class="grid">
+  <div class="card">
+    <h3>Monthly Revenue Trend</h3>
+    <div class="desc">Total sales value by order month (₹)</div>
+    <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+  </div>
+  <div class="card">
+    <h3>Revenue by Category</h3>
+    <div class="desc">Contribution to total revenue</div>
+    <div class="chart-wrap"><canvas id="catChart"></canvas></div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:18px;">
+  <h3>Revenue by City</h3>
+  <div class="desc">Geographic distribution of sales value</div>
+  <div class="chart-wrap"><canvas id="cityChart"></canvas></div>
+</div>
+
+<div class="section-title">Deep-Dive · Customer Segmentation (K-Means, RFM-lite)</div>
+<p style="font-size:13px; color:var(--text-dim); max-width:760px; margin-bottom:18px;">
+  Customers were clustered on <strong style="color:var(--text)">Monetary value, Purchase Recency, Average Order Value and Frequency</strong>
+  using K-Means (k=4, standardized features). Segments are ranked by average spend to surface where retention effort
+  and win-back campaigns matter most.
+</p>
+
+<div class="segment-cards" id="segCards"></div>
+
+<div class="grid-3">
+  <div class="card">
+    <h3>Segment Size</h3>
+    <div class="desc">Share of customer base</div>
+    <div class="chart-wrap"><canvas id="segSizeChart"></canvas></div>
+  </div>
+  <div class="card">
+    <h3>Segment Revenue Share</h3>
+    <div class="desc">Where the money actually comes from</div>
+    <div class="chart-wrap"><canvas id="segRevChart"></canvas></div>
+  </div>
+  <div class="card">
+    <h3>Segment × Category Affinity</h3>
+    <div class="desc">Top-category preference within each segment</div>
+    <div class="chart-wrap"><canvas id="segCatChart"></canvas></div>
+  </div>
+</div>
+
+<footer>
+  <span>Source: ApexPlanet_DataAnalytics_Dataset.xlsx (1,000 rows, cleaned to 992 unique orders)</span>
+  <span>Built for the ApexPlanet Data Analytics Internship — Task 3 Deliverable</span>
+</footer>
+
+<script>
+const DATA = {"kpis": {"total_revenue": 139399440.0, "num_orders": 992, "aov": 140524.0, "repeat_rate": 5.49, "avg_clv": 147201.0, "num_customers": 947}, "monthly": {"labels": ["2025-01", "2025-02", "2025-03", "2025-04", "2025-05", "2025-06", "2025-07", "2025-08", "2025-09", "2025-10", "2025-11", "2025-12", "2026-01"], "values": [10096191.0, 11511181.0, 13059900.0, 12222700.0, 10984689.0, 12912333.0, 11746227.0, 9448471.0, 9179896.0, 12500936.0, 12627620.0, 12299904.0, 809390.0]}, "category_rev": {"labels": ["Electronics", "Education", "Grocery", "Furniture", "Fashion"], "values": [50778582.0, 25031689.0, 22231711.0, 21521561.0, 19835896.0]}, "city_rev": {"labels": ["Patna", "Kolkata", "Bengaluru", "Mumbai", "Hyderabad", "Delhi", "Pune", "Gaya", "Unknown"], "values": [19285967.0, 18884350.0, 18773574.0, 18757050.0, 17166767.0, 16097079.0, 14513176.0, 14380859.0, 1540618.0]}, "segments": {"labels": ["Low-Value Dormant", "Low-Value Recent", "High-Value One-Time", "Loyal High-Value"], "counts": [343, 331, 221, 52], "revenue": [29375687.0, 27204006.0, 66645945.0, 16173802.0], "aov": [85643.0, 82187.0, 301565.0, 154135.0], "age": [41.2, 41.3, 41.6, 41.5]}, "seg_cat_matrix": {"categories": ["Education", "Electronics", "Fashion", "Furniture", "Grocery"], "segments": ["High-Value One-Time", "Low-Value Dormant", "Low-Value Recent", "Loyal High-Value"], "matrix": [[0.19, 0.357, 0.127, 0.145, 0.181], [0.172, 0.367, 0.172, 0.155, 0.134], [0.187, 0.332, 0.157, 0.166, 0.157], [0.288, 0.442, 0.135, 0.096, 0.038]]}};
+
+const fmtINR = n => '₹' + (n/100000).toFixed(1) + 'L';
+const fmtINRfull = n => '₹' + Math.round(n).toLocaleString('en-IN');
+
+const gridColor = 'rgba(255,255,255,0.06)';
+const textDim = '#9AA4BE';
+Chart.defaults.color = textDim;
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.font.size = 11;
+
+// ---- KPI CARDS ----
+const kpis = DATA.kpis;
+const kpiDefs = [
+  {label:'Total Revenue', value: fmtINR(kpis.total_revenue), sub: fmtINRfull(kpis.total_revenue), color:'var(--marigold)'},
+  {label:'Total Orders', value: kpis.num_orders.toLocaleString('en-IN'), sub: kpis.num_customers + ' unique customers', color:'var(--teal)'},
+  {label:'Avg Order Value', value: fmtINR(kpis.aov), sub: 'Total Revenue ÷ Orders', color:'var(--violet)'},
+  {label:'Avg Customer LTV', value: fmtINR(kpis.avg_clv), sub: 'Mean lifetime spend / customer', color:'var(--rose)'},
+  {label:'Repeat Purchase Rate', value: kpis.repeat_rate + '%', sub: 'Customers with 2+ orders', color:'var(--marigold)'},
+];
+document.getElementById('kpiRow').innerHTML = kpiDefs.map(k => `
+  <div class="kpi" style="--accent:${k.color}">
+    <div class="label">${k.label}</div>
+    <div class="value">${k.value}</div>
+    <div class="sub">${k.sub}</div>
+  </div>
+`).join('');
+
+// ---- MONTHLY TREND ----
+new Chart(document.getElementById('trendChart'), {
+  type: 'line',
+  data: {
+    labels: DATA.monthly.labels,
+    datasets: [{
+      data: DATA.monthly.values,
+      borderColor: '#E8A33D',
+      backgroundColor: 'rgba(232,163,61,0.12)',
+      fill: true,
+      tension: 0.35,
+      pointRadius: 3,
+      pointBackgroundColor: '#E8A33D',
+      borderWidth: 2
+    }]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false}, tooltip:{callbacks:{label: c=>fmtINRfull(c.raw)}} },
+    scales:{
+      x:{ grid:{color:gridColor} },
+      y:{ grid:{color:gridColor}, ticks:{ callback: v => fmtINR(v) } }
+    }
+  }
+});
+
+// ---- CATEGORY DONUT ----
+new Chart(document.getElementById('catChart'), {
+  type: 'doughnut',
+  data: {
+    labels: DATA.category_rev.labels,
+    datasets: [{
+      data: DATA.category_rev.values,
+      backgroundColor: ['#E8A33D','#3FC1B0','#8B7FE8','#E85D5D','#5B7FDB'],
+      borderColor: '#141F38',
+      borderWidth: 3
+    }]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{position:'right', labels:{boxWidth:10, padding:12}}, tooltip:{callbacks:{label: c=>` ${c.label}: ${fmtINRfull(c.raw)}`}} }
+  }
+});
+
+// ---- CITY BAR ----
+new Chart(document.getElementById('cityChart'), {
+  type: 'bar',
+  data: {
+    labels: DATA.city_rev.labels,
+    datasets: [{
+      data: DATA.city_rev.values,
+      backgroundColor: '#3FC1B0',
+      borderRadius: 6,
+      maxBarThickness: 42
+    }]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false}, tooltip:{callbacks:{label: c=>fmtINRfull(c.raw)}} },
+    scales:{
+      x:{ grid:{display:false} },
+      y:{ grid:{color:gridColor}, ticks:{ callback: v => fmtINR(v) } }
+    }
+  }
+});
+
+// ---- SEGMENT CARDS ----
+const segColors = {'Loyal High-Value':'#E8A33D','High-Value One-Time':'#8B7FE8','Low-Value Recent':'#3FC1B0','Low-Value Dormant':'#E85D5D'};
+const segTags = {
+  'Loyal High-Value':'Protect & reward — top LTV, keep coming back',
+  'High-Value One-Time':'Win-back priority — big spend, gone quiet',
+  'Low-Value Recent':'Nurture — new-ish, room to grow basket size',
+  'Low-Value Dormant':'Re-engage or deprioritize — lowest urgency'
+};
+const seg = DATA.segments;
+document.getElementById('segCards').innerHTML = seg.labels.map((name,i) => `
+  <div class="seg-card" style="--seg-color:${segColors[name]}">
+    <div class="seg-name">${name}</div>
+    <div class="seg-stat"><span>Customers</span><span>${seg.counts[i]}</span></div>
+    <div class="seg-stat"><span>Total Revenue</span><span>${fmtINR(seg.revenue[i])}</span></div>
+    <div class="seg-stat"><span>Avg Order Value</span><span>${fmtINR(seg.aov[i])}</span></div>
+    <div class="seg-stat" style="border-bottom:none"><span>Avg Age</span><span>${seg.age[i]} yrs</span></div>
+    <div class="tag">${segTags[name]}</div>
+  </div>
+`).join('');
+
+// ---- SEGMENT SIZE ----
+new Chart(document.getElementById('segSizeChart'), {
+  type: 'doughnut',
+  data: {
+    labels: seg.labels,
+    datasets: [{ data: seg.counts, backgroundColor: seg.labels.map(l=>segColors[l]), borderColor:'#141F38', borderWidth:3 }]
+  },
+  options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{position:'bottom', labels:{boxWidth:10,font:{size:10}}} } }
+});
+
+// ---- SEGMENT REVENUE ----
+new Chart(document.getElementById('segRevChart'), {
+  type: 'bar',
+  data: {
+    labels: seg.labels,
+    datasets: [{ data: seg.revenue, backgroundColor: seg.labels.map(l=>segColors[l]), borderRadius:6 }]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false, indexAxis:'y',
+    plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>fmtINRfull(c.raw)}} },
+    scales:{ x:{ grid:{color:gridColor}, ticks:{callback:v=>fmtINR(v)} }, y:{ grid:{display:false}, ticks:{font:{size:10}} } }
+  }
+});
+
+// ---- SEGMENT x CATEGORY STACKED ----
+const scm = DATA.seg_cat_matrix;
+const catColorMap = {'Education':'#3FC1B0','Electronics':'#E8A33D','Fashion':'#E85D5D','Furniture':'#5B7FDB','Grocery':'#8B7FE8'};
+new Chart(document.getElementById('segCatChart'), {
+  type: 'bar',
+  data: {
+    labels: scm.segments,
+    datasets: scm.categories.map((cat, ci) => ({
+      label: cat,
+      data: scm.matrix.map(row => row[ci]*100),
+      backgroundColor: catColorMap[cat]
+    }))
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{position:'bottom', labels:{boxWidth:10,font:{size:9}}}, tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.raw.toFixed(1)}%`}} },
+    scales:{ x:{ stacked:true, grid:{display:false}, ticks:{font:{size:9}} }, y:{ stacked:true, grid:{color:gridColor}, ticks:{callback:v=>v+'%'} } }
+  }
+});
+</script>
+
+</body>
+</html>
